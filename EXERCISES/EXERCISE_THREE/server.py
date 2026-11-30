@@ -33,7 +33,7 @@ app = Flask(__name__)
 app.config["MONGO_URI"] = uri
 
 mongo = PyMongo(app)
-print (mongo.db)
+# print (mongo.db)
 print("Pinged your deployment. You successfully connected to MongoDB!")
 
 @app.route("/")
@@ -100,6 +100,7 @@ def default():
 
     #get all
     results= mongo.db.dataStuff.find()
+    # print(results)
     #pass results AND the helper array
     return({"results":results,"days":days})
 
@@ -118,20 +119,21 @@ def two():
 
     return({"results":results,"events":event_names})
 
-'''
-check if there has been something posted to the server to be processed
-/*********** TO COMPLETE FOR EXERCISE 4 **********************************
-** 1: you need to implement the correct mongodb (three->six) as per the exercise description.
-** 2: please use the following if statements to implement (1). 
-** 3: you DO NOT NEED to change the manner in which the result is received,
-** 4: you MAY add helper arrays (declared at the top) as other properties to the returned objects
-**   if you wish. See the  examples for suggested implementation
-'''
+# '''
+# check if there has been something posted to the server to be processed
+# /*********** TO COMPLETE FOR EXERCISE 4 **********************************
+# ** 1: you need to implement the correct mongodb (three->six) as per the exercise description.
+# ** 2: please use the following if statements to implement (1). 
+# ** 3: you DO NOT NEED to change the manner in which the result is received,
+# ** 4: you MAY add helper arrays (declared at the top) as other properties to the returned objects
+# **   if you wish. See the  examples for suggested implementation
+# '''
 @app.route("/three")
 # Select all entries in the collection where the after_mood is positive
 def three():
  results = mongo.db.dataStuff.find({'$or':[{'after_mood':'happy'},{'after_mood':'neutral'},{'after_mood':'calm'},{'after_mood':'serene'},{'after_mood':'well'}]})
- return({"results":results})
+ return({"results":results, "days": days, "weather": weather})
+
 
 
 @app.route("/four")

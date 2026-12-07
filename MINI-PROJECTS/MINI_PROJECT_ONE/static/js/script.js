@@ -6,6 +6,9 @@ import { Sky } from 'three/addons/objects/Sky.js';
 
 let mouse = { x: 0, y: 0 }
 let lastPoint = null;
+let pendingPoint = null; // holds the 3d point where cat will be placed
+const placedCats = {}; // to remember which cats are already in the world
+const catMeshes = []; // list of all my cat boxes, used for clicking
 
 // --- Core Setup ---
 const scene = new THREE.Scene();
@@ -268,6 +271,7 @@ function animate(timer) { // Main animation loop
 animate(0);
 
 function makeFormAppear() {
+    pendingPoint = lastPoint.clone(); // copies point
     const overlayForm = document.getElementById('insertImageForm');
     overlayForm.classList.add('showing');
     // exits pointer lock controls so user can click
@@ -279,52 +283,33 @@ function makeFormDisappear() {
     overlayForm.classList.remove('showing');
 }
 
-function placeCatInWorld(filename) {
-    const url = `/static/uploads/${filename}`;
-
-    textureLoader.load(url, (texture) => {
-        const catPlane = new THREE.Mesh(
+function placeCat(c) { // c = one cat document from mongo
+    if (placedCats[c.imagePath]) { // if already in world
+        placedCats[c.imagePath].userData = c; // refresh
+        return; // does not create a second box
+    }
+    textureLoader.load("/static/" + c.imagePath, (texture) => { //loads cat image
+        const mesh = new THREE.Mesh( // creates box
             new THREE.BoxGeometry(20, 20, 11),
             new THREE.MeshBasicMaterial({ map: texture })
+
         );
-        catPlane.position.set(lastPoint.x, lastPoint.y, lastPoint.z - 5);
-        scene.add(catPlane);
-    });
-}
-
-function placeOtherCats(filename, i) {
-    const url = `/static/uploads/${filename}`;
-
-    textureLoader.load(url, (texture) => {
-        const cat = new THREE.Mesh(
-            new THREE.BoxGeometry(50, 50, 50),
-            new THREE.MeshBasicMaterial({ map: texture })
-        );
-
-
-        if (i <= 5) {
-            cat.position.set(i * 75, 25, 100);
-        }
-        else if (i <= 10) {
-            cat.position.set(i * 75 - 450, 25, 200);
-        }
-        else if (i <= 15) {
-            cat.position.set(i * 75 - 450, 25, 0);
-        }
-        scene.add(cat);
+        mesh.position.set(c.x, c.y, c.z - 5); // position saved in Mongo
+        mesh.userData = c; // box carries name, age, hearts
+        scene.add(mesh); // add to world yay
+        placedCats[c.imagePath] = mesh; // remembers it 
+        catMeshes.push(mesh); // now it's findable for clicks later
     });
 }
 
 async function displayPastCats() {
     try {
-        let res = await fetch("/pastUploads");
-        let files = await res.json()
-        console.log(files)
-        files.forEach((filename, i) => {
-            placeOtherCats(filename, i)
-        });
-
-    } catch (err) {
+        let res = await fetch("/pastUploads"); // asking flask for cats
+        let resJSON = await res.json();
+        console.log("cats received:", resJSON["test-response"].length); // check: how many cats arrived
+        resJSON["test-response"].forEach(c => placeCat(c)); // placing each one
+    }
+    catch (err) {
         console.log(err)
     }
 }
@@ -366,6 +351,11 @@ window.onload = function () {
         let form = document.querySelector("#insertImageForm")
         let data = new FormData(form)
 
+        // adds this to the form without any input needed ("key", value)
+        data.append("x", pendingPoint.x)
+        data.append("y", pendingPoint.y)
+        data.append("z", pendingPoint.z)
+
 
         try {
             let res = await fetch("/catForm", {
@@ -376,7 +366,6 @@ window.onload = function () {
             console.log(resJSON);
             document.querySelector("#result-container").innerHTML =
                 ` Thanks for submitting your cat!`;
-            placeCatInWorld(resJSON.filename)
 
         } catch (err) {
             console.log(err);

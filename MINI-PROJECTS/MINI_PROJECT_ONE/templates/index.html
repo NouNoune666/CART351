@@ -42,12 +42,25 @@
 
 <form id="insertImageForm" method="post" enctype="multipart/form-data">
     <p>
-        <label for="uploadFile">Upload a cat:</label>
-        <input id="uploadFile" type="file" name='the_file' size=10 required id=buttons />
+        <label for="catName">Cat name:</label>
+        <input id="catName" type="text" name="cat_name" maxlength="40" required>
     </p>
     <p>
+        <label for="catOwner">Cat owner:</label>
+        <input id="catOwner" type="text" name="cat_owner" maxlength="40" required>
+    </p>
+    <p>
+        <label for="catAge"> Cat age:</label>
+        <input id="catAge" type="number" name='cat_age' maxlength="40" required>
+    </p>
+    <p>
+        <label for="uploadFile">Upload a cat:</label>
+        <input id="uploadFile" type="file" name='the_file' size=10 required />
+    </p>
+
+    <p>
         <label></label>
-        <input id="submitImage" type="submit" name="submit" value="submit this cat" id=buttons />
+        <input id="submitImage" type="submit" name="submit" value="submit this cat" />
     </p>
 
 

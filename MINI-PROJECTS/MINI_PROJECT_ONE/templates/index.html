@@ -20,7 +20,7 @@
 <!-- Intro overlay -->
 <div id="intro-overlay">
     <h1>CATCLAIM</h1>
-    <p class="subtitle"> Place a cat on the façade and admire the other cats. </p>
+    <p class="subtitle"> Welcome to the cat museum! Click on a wall to put up your cat. </p>
 
     <div class="controls-grid">
         <span class="key">W A S D</span>
@@ -34,6 +34,9 @@
 
         <span class="key">Esc</span>
         <span class="desc">Lock / unlock mouse pointer</span>
+
+        <span class="key">Click</span>
+        <span class="desc"> Hang up a picture of your cat or open up a painting</span>
     </div>
 
     <button class="start-btn" id="start-btn">START</button>
@@ -66,9 +69,23 @@
 
 </form>
 
-<div id="results">
-    <div id="result-container">
-    </div>
+<!-- panel is hidden until you click a cat -->
+<div id="catPanel">
+    <h2 id="panelName"></h2>
+    <button id="heartBtn">♥</button>
+    <span id="heartCount">0</span>
+    <div id="commentList"></div>
+    <input type="text" id="commentUser" placeholder="your name" maxlength="20">
+    <input type="text" id="commentText" placeholder="say something nice" maxlength="140">
+    <button id="commentBtn">send</button>
+    <button id="closeBtn">close</button>
 </div>
 
+
+<form id="searchForm">
+    <input type="number" name="age" min="0" placeholder="age">
+    <input type="number" name="min_hearts" min="0" placeholder="min hearts">
+    <input type="name" name="name" placeholder="cat name">
+    <input type="submit" value="search">
+</form>
 {% endblock %}

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { Sky } from 'three/addons/objects/Sky.js';
-// import { TextGeometry } from 'three/addons/geometries/TextGeometry.js'; // not working
-// import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 
 let mouse = { x: 0, y: 0 }
 let lastPoint = null;
 let pendingPoint = null; // holds the 3d point where cat will be placed
+let pendingRotation = 0; // which way the new painting faces
+let lastSurface = null; // what aiming at: ground or cube
+let hoveredCat = null; // cat aimed at
+let currentCat = null;
 const placedCats = {}; // to remember which cats are already in the world
 const catMeshes = []; // list of all my cat boxes, used for clicking
 
@@ -17,87 +18,60 @@ const scene = new THREE.Scene();
 const textureLoader = new THREE.TextureLoader();
 
 
-// Skybox setup
-const sky = new Sky();
-sky.scale.setScalar(450000);
-scene.add(sky);
-const skyUniforms = sky.material.uniforms;
-skyUniforms['turbidity'].value = 1; // Increased for hazier, less saturated sky
-skyUniforms['rayleigh'].value = 1; // Reduced for less blue, more muted
-skyUniforms['mieCoefficient'].value = 0.5; // Low for subtle clouds
-skyUniforms['mieDirectionalG'].value = 1;
-const sun = new THREE.Vector3();
-const phi = THREE.MathUtils.degToRad(20); // Sun position for light
-const theta = THREE.MathUtils.degToRad(180);
-sun.setFromSphericalCoords(1, phi, theta);
-skyUniforms['sunPosition'].value.copy(sun);
+// --- museum room ---
+scene.background = new THREE.Color("#222222")
 
-// --- Lighting ---
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.3); // Soft overall illumination
-scene.add(ambientLight);
-
-const light = new THREE.DirectionalLight(0xFFFFFF, 5); // Main directional light source
-light.position.set(-150, 100, -100);
-light.target.position.set(-300, 0, 0);
-scene.add(light);
-scene.add(light.target);
-
-light.castShadow = true
-light.shadow.mapSize.width = 1024
-light.shadow.mapSize.height = 1024
-light.shadow.radius = 10
-
-// const helper = new THREE.DirectionalLightHelper(light);
-// scene.add(helper);
-
-// Ground
-const groundGeometry = new THREE.PlaneGeometry(10000, 10000);
-const groundMaterial = new THREE.MeshBasicMaterial({ color: "rgb(0, 79, 33)" });
-const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+// floor 
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: "#C4A87C" })); // wood color
+ground.rotateX(-Math.PI / 2); // lays it flat
 scene.add(ground);
-ground.rotateX(- Math.PI * 0.5)
 
-// Houses
-const box = {
-    width: 100,
-    height: 100,
-    depth: 10,
+// ceiling
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: "#e4dede" })); // white ish ceiling color
+ceiling.rotateX(Math.PI / 2); // lays it flat but also facing down
+ceiling.position.y = 100; // top of the room
+scene.add(ceiling);
+
+// walls
+const walls = []; // used to know where cats can go
+
+function makeWall(x, z, rotation, color) { // builds a wall
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(400, 100), new THREE.MeshBasicMaterial({ color: color }));
+    wall.position.set(x, 50, z); // half the height, sits on floor
+    wall.rotation.y = rotation;
+    scene.add(wall);
+    walls.push(wall); // remembers
 }
-const block_texture = `/static/assets/block_description.png`;
-textureLoader.load(block_texture, (texture) => {
-    const cube = new THREE.Mesh(
-        new THREE.BoxGeometry(box.width, box.height, box.depth),
-        new THREE.MeshBasicMaterial({ map: texture })
-    );
-    const cubePosition = ground.position.y + 50
-    scene.add(cube);
-    cube.position.y = cubePosition
-    cube.position.x = -150
 
-    cube.receiveShadow = true
-    cube.castShadow = true
-})
-const cube = new THREE.Mesh(
-    new THREE.BoxGeometry(box.width, box.height, box.depth),
-    new THREE.MeshBasicMaterial({ color: "rgb(0, 0, 255)" })
+makeWall(0, -200, 0, "#793b3b"); // front wall
+makeWall(0, 200, Math.PI, "#793b3b"); // back wall
+makeWall(-200, 0, Math.PI / 2, "#592727"); // left wall, a bit darker for corners
+makeWall(200, 0, -Math.PI / 2, "#793b3b"); // right wall
+
+// welcome sign, writing text on 2d canvas, using it as image
+const signCanvas = document.createElement("canvas");
+signCanvas.width = 1024;
+signCanvas.height = 128;
+const pen = signCanvas.getContext("2d"); // drawing tool
+pen.fillStyle = "#2d5b30" // text color
+pen.font = " bold 64px sans-serif";
+pen.textAlign = "center";
+pen.fillText("Welcome to the Cat Museum", 512, 85); // text, x, y
+const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(240, 30), // 8:1 like canvas
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(signCanvas), transparent: true }) // see through background
 );
-const cubePosition = ground.position.y + 50
-scene.add(cube);
-cube.position.y = cubePosition
-cube.position.x = -150
+sign.position.set(0, 80, -199);
+scene.add(sign);
 
 
-// // activate to see axes
-// const axesHelper = new THREE.AxesHelper(100)
-// scene.add(axesHelper)
-ground.receiveShadow = true
 
 const raycaster = new THREE.Raycaster()
 
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
-camera.position.set(0, 20, 300);
-camera.lookAt(0, 0, 0);
+camera.position.set(0, 20, 150); // inside room
+camera.lookAt(0, 20, -200); // look at welcome sign (to come)
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -119,6 +93,7 @@ const velocity = new THREE.Vector3(); // For smooth movement
 
 // Key event handlers for FPS movement
 function onKeyDown(event) { // Sets movement flags on key press
+    if (event.target.tagName === "INPUT") return; // ignores keys typed in text box so you don't accidently move around
     switch (event.code) {
         case 'ArrowUp':
         case 'KeyW':
@@ -236,45 +211,32 @@ function animate(timer) { // Main animation loop
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, 0.1); // Smoothly adjust height
     }
 
-    // Prevent camera from going beyond terrain bounds
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -800, 800); // Clamp X position
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -800, 800); // Clamp Z position
+    // Prevent camera from going outside room
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -180, 180); // Clamp X position
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -180, 180); // Clamp Z position
+    camera.position.y = Math.min(camera.position.y, 45); // stay under ceiling
 
     raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
 
     renderer.render(scene, camera);
-    const objectsToTest = [cube]
-    const intersects = raycaster.intersectObjects(objectsToTest)
 
-    // the 3d point on the cube!
-    // console.log(intersects[0].point)
-    if (intersects.length > 0) { // basically if intersects is true
-        lastPoint = intersects[0].point
-        console.log("intersecting box")
-        window.addEventListener('click', makeFormAppear);
-    } else {
-        lastPoint = null;
-        window.removeEventListener('click', makeFormAppear);
-        window.addEventListener('click', makeFormDisappear)
-    }
-
-
-    for (const object of objectsToTest) {
-        object.material.color.set('#0000ff')
-    }
-
-    for (const intersect of intersects) {
-        intersect.object.material.color.set('#ff0000')
-    }
+    const hits = raycaster.intersectObjects([...walls, ...catMeshes]); // everything under the dot, closest first
+    const first = hits[0]; // closest thing, if any
+    hoveredCat = first && catMeshes.includes(first.object) && first.object.visible ? first.object : null; // spot on a wall?
+    lastPoint = first && walls.includes(first.object) ? first.point : null;
+    lastSurface = lastPoint ? first.object : null;
 }
 
 animate(0);
 
 function makeFormAppear() {
-    pendingPoint = lastPoint.clone(); // copies point
-    const overlayForm = document.getElementById('insertImageForm');
-    overlayForm.classList.add('showing');
-    // exits pointer lock controls so user can click
+    pendingPoint = lastPoint.clone(); // copies clicked spot
+    pendingRotation = lastSurface.rotation.y;; // painting faces same way as wall
+    pendingPoint.x += Math.sin(pendingRotation) * 1.5; // pushes it slightly out of the wall
+    pendingPoint.z += Math.cos(pendingRotation) * 1.5;
+    pendingPoint.y = THREE.MathUtils.clamp(pendingPoint.y, 12, 88) // not in floor or ceiling
+
+    document.getElementById('insertImageForm').classList.add('showing');
     controls.unlock()
 }
 
@@ -283,24 +245,104 @@ function makeFormDisappear() {
     overlayForm.classList.remove('showing');
 }
 
+window.addEventListener('click', (event) => {
+    if (controls.isLocked) { // walking around
+        if (hoveredCat) openCatPanel(hoveredCat); // clicked a cat
+        else if (lastPoint) makeFormAppear(); // clicked the cube
+    } else if (event.target === renderer.domElement || event.target.id === 'insertImageForm') { // clicked outside a panel
+        makeFormDisappear();
+        closeCatPanel();
+        controls.lock(); // back to walking
+    }
+})
+
+function openCatPanel(mesh) {
+    controls.unlock();
+    currentCat = mesh; // for hearts
+    const c = mesh.userData // cat's mongo data
+    document.getElementById('panelName').textContent = c.cat_name + ", age" + c.age + " (owner:" + c.owner + ")";
+    document.getElementById('heartCount').textContent = c.hearts;
+    const list = document.getElementById('commentList');
+    list.innerHTML = ""; // empty old comments
+    c.comments.forEach(cm => { // one line per comment
+        let para = document.createElement("p");
+        para.textContent = cm.user + ": " + cm.text;
+        list.appendChild(para);
+    });
+    document.getElementById('catPanel').classList.add('showing');
+}
+
+function closeCatPanel() {
+    document.getElementById('catPanel').classList.remove('showing');
+
+}
+
+document.getElementById('closeBtn').addEventListener('click', () => {
+    closeCatPanel();
+    controls.lock();
+});
+
+// heart button
+document.getElementById('heartBtn').addEventListener('click', async () => {
+    const params = new URLSearchParams({ imagePath: currentCat.userData.imagePath }); // which cat
+    let res = await fetch("/heart?" + params); // send to flask
+    if (res.ok) { // if flask no error
+        currentCat.userData.hearts += 1; // updates copy
+        document.getElementById('heartCount').textContent = currentCat.userData.hearts; // updates screen
+    }
+})
+
+// comment button
+document.getElementById('commentBtn').addEventListener('click', async () => {
+    const user = document.getElementById('commentUser').value; // typed name
+    const text = document.getElementById('commentText').value; // typed comment
+    if (!user || !text) return; // stops if one is empty
+    const params = new URLSearchParams({ imagePath: currentCat.userData.imagePath, user: user, text: text }); // data to send
+    let res = await fetch("/comment?" + params); // sends to flask
+    if (res.ok) {
+        currentCat.userData.comments.push({ user: user, text: text }); // updates copy
+        let para = document.createElement("p"); // new line
+        para.textContent = user + ": " + text; // its text
+        document.getElementById('commentList').appendChild(para); // show it
+        document.getElementById('commentText').value = ""; //empty the box
+    }
+})
+
+// search form
+document.getElementById('searchForm').addEventListener('submit', async (event) => {
+    event.preventDefault(); // no page reload
+    const params = new URLSearchParams(new FormData(event.target)); // reads both boxes
+    let res = await fetch("/pastUploads?" + params); // asks flask for matching cats
+    let resJSON = await res.json();
+    const keep = resJSON["test-response"].map(c => c.imagePath); // lists of matching images
+    catMeshes.forEach(m => m.visible = keep.includes(m.userData.imagePath));
+});
+
 function placeCat(c) { // c = one cat document from mongo
+
     if (placedCats[c.imagePath]) { // if already in world
         placedCats[c.imagePath].userData = c; // refresh
-        return; // does not create a second box
+        return; // no second painting
     }
-    textureLoader.load("/static/" + c.imagePath, (texture) => { //loads cat image
-        const mesh = new THREE.Mesh( // creates box
-            new THREE.BoxGeometry(20, 20, 11),
-            new THREE.MeshBasicMaterial({ map: texture })
 
-        );
-        mesh.position.set(c.x, c.y, c.z - 5); // position saved in Mongo
-        mesh.userData = c; // box carries name, age, hearts
-        scene.add(mesh); // add to world yay
-        placedCats[c.imagePath] = mesh; // remembers it 
-        catMeshes.push(mesh); // now it's findable for clicks later
+    textureLoader.load("/static/" + c.imagePath, (texture) => { //loads cat image
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(24, 24, 2), new THREE.MeshBasicMaterial({ color: "#8a6a2f" })); // golden brown frame
+        const border = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ color: "white" })); // white
+        const picture = new THREE.Mesh(new THREE.PlaneGeometry(19, 19), new THREE.MeshBasicMaterial({ map: texture }));
+
+        border.position.z = 1.5; // slightly in front of frame
+        picture.position.z = 2; // slightly in front of mat
+        frame.add(border, picture); // they move together
+        frame.position.set(c.x, c.y, c.z); // saved spot
+        frame.rotation.y = c.rotation || 0; // saved direction (is 0 for older cats)
+        frame.userData = c;
+        scene.add(frame);
+        placedCats[c.imagePath] = frame;
+        catMeshes.push(frame);
     });
+
 }
+
 
 async function displayPastCats() {
     try {
@@ -355,6 +397,7 @@ window.onload = function () {
         data.append("x", pendingPoint.x)
         data.append("y", pendingPoint.y)
         data.append("z", pendingPoint.z)
+        data.append("rotation", pendingRotation)
 
 
         try {
@@ -364,8 +407,6 @@ window.onload = function () {
             });
             let resJSON = await res.json();
             console.log(resJSON);
-            document.querySelector("#result-container").innerHTML =
-                ` Thanks for submitting your cat!`;
 
         } catch (err) {
             console.log(err);
@@ -376,3 +417,5 @@ window.onload = function () {
 
 
 };
+
+setInterval(displayPastCats, 15000); // checks for updates every 15 seconds so it changes overtime

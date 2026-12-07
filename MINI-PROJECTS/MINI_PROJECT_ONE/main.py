@@ -4,6 +4,8 @@ from flask import Flask, request, redirect, url_for, render_template
 from dotenv import load_dotenv
 from datetime import datetime 
 from flask_pymongo import PyMongo
+import re # python text pattern tool
+
 
 app = Flask(__name__) # creates my flask app
 
@@ -48,14 +50,16 @@ def catForm():
     #key is the same as in the form :)
     uploadedfile = request.files['the_file']
     #save file to uploads folder
-    uploadedfile.save(os.path.join(app.config['UPLOAD_FOLDER'],uploadedfile.filename)) # writes the bytes to disk
+    filename = f"{int(datetime.now().timestamp())}_{uploadedfile.filename}" #adds time to the name
+    uploadedfile.save(os.path.join(app.config['UPLOAD_FOLDER'],filename)) # writes the bytes to disk
     app.logger.info(request.form) # prints
     # document to stor
     dataToMongo = {
         'cat_name': request.form['cat_name'],
         'owner': request.form['cat_owner'],
         'age': int(request.form['cat_age']), # turns text into number
-        'imagePath':f"uploads/{uploadedfile.filename}",
+        'imagePath':f"uploads/{filename}",
+        'rotation': float(request.form['rotation']),
         # float = turns text into number
         'x': float(request.form['x']),
         'y': float(request.form['y']),
@@ -77,7 +81,11 @@ def catForm():
 def pastUploads():
     age = request.args.get('age', '')
     minHearts =  request.args.get('min_hearts', '')
+    name = request.args.get('name', '')
     conditions = [] # filled below
+    if name !='':
+        conditions.append({'cat_name': {'$regex': re.escape(name), '$options':
+         'i'}}) #partial match, ignores capitals + treats symbols as plain text
     if age !='':
         conditions.append({'age': int(age)})
     if minHearts !='':
@@ -95,6 +103,23 @@ def pastUploads():
 
 
   
-    
+@app.route('/heart')  # will run when js asks for /heart
+def heart():
+    cats.find_one_and_update( # finds a cat and changes it
+        {'imagePath': request.args['imagePath']}, # which cat: matched by image path
+        {'$inc': {'hearts':1}} # adds one heart
+    )    
+    return{"ok": True} # says to js: it worked
+
+@app.route('/comment') # will run when js asks for /comment
+def comment():
+    newComment = {'user': request.args['user'], # visitor's name
+                  'text': request.args['text']} # visitor's comment
+    cats.find_one_and_update(
+        {'imagePath': request.args['imagePath']}, # which cat
+        {'$push': {'comments': newComment}}    # adds to comments list
+    )
+    return{"ok": True}
+
 
 app.run(debug = True)

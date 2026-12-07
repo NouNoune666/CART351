@@ -25,7 +25,7 @@ print(db_name)
 app.config["MONGO_URI"] = uri # gives connection string to flask with exact name flask-pymongo looks for
 app.secret_key = "BAD_SECRET_KEY" # for sessions later?
 mongo = PyMongo(app) # creates the mongo connection 
-# format_string = "%Y-%m-%d" # useful?
+format_string = "%Y-%m-%d" # useful?
 
 cats = mongo.db.cats
 
@@ -50,10 +50,12 @@ def catForm():
     #key is the same as in the form :)
     uploadedfile = request.files['the_file']
     #save file to uploads folder
-    filename = f"{int(datetime.now().timestamp())}_{uploadedfile.filename}" #adds time to the name
+    filename = f"{int(datetime.now().timestamp())}_{uploadedfile.filename}" # adds time to the name
+    print(filename)
     uploadedfile.save(os.path.join(app.config['UPLOAD_FOLDER'],filename)) # writes the bytes to disk
     app.logger.info(request.form) # prints
-    # document to stor
+   
+    # document to store, uses same values as in the html
     dataToMongo = {
         'cat_name': request.form['cat_name'],
         'owner': request.form['cat_owner'],
@@ -69,8 +71,8 @@ def catForm():
     }
 
     try: 
-        cats.insert_one(dataToMongo)
-        return {"filename": uploadedfile.filename}
+        cats.insert_one(dataToMongo) # inserts data to mongo into mongo!
+        return {"filename": uploadedfile.filename} 
     except Exception as e:
         print(e)
         return {"error": "db"}, 500
@@ -79,21 +81,23 @@ def catForm():
 # Handle past uploaded images
 @app.route('/pastUploads')
 def pastUploads():
-    age = request.args.get('age', '')
-    minHearts =  request.args.get('min_hearts', '')
-    name = request.args.get('name', '')
+    age = request.args.get('age', '') # age = key, value even if empty string
+    minHearts =  request.args.get('min_hearts', '') 
+    name = request.args.get('name', '') 
     conditions = [] # filled below
-    if name !='':
+    if name !='': # if there is a name
         conditions.append({'cat_name': {'$regex': re.escape(name), '$options':
-         'i'}}) #partial match, ignores capitals + treats symbols as plain text
-    if age !='':
+         'i'}}) # $regex = ex: "whisk" can find "whiskers"
+        # re.escape = partial match, ignores capitals + treats symbols as plain text, 
+        # $options: 'i' - makes it case-insensitive
+    if age !='': # if there is an age
         conditions.append({'age': int(age)})
-    if minHearts !='':
-        conditions.append({'hearts': {'$gte': int(minHearts)}})
+    if minHearts !='': # if there is a minimum hearts
+        conditions.append({'hearts': {'$gte': int(minHearts)}}) # gte = greater then or equal
     if len(conditions) > 0: # if at least one condition was sent
-        query = {'$and': conditions}
+        query = {'$and': conditions} # and operator
     else:
-        query= {}
+        query= {} # this will match all the documents/cats
     try: 
         results = cats.find(query, {'_id':0}).sort('hearts', -1).limit(30)
         return {"test-response": list(results)}
@@ -102,7 +106,6 @@ def pastUploads():
         return {"error": "db"},500
 
 
-  
 @app.route('/heart')  # will run when js asks for /heart
 def heart():
     cats.find_one_and_update( # finds a cat and changes it

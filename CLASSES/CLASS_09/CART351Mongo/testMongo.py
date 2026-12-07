@@ -2,7 +2,7 @@ from flask import Flask,render_template,request,redirect, url_for,session
 #import datetime
 from datetime import datetime 
 # use flask_pymongo instead of  normal pymongo (simplifies integration)
-from flask_pymongo import PyMongo
+
 
 from dotenv import load_dotenv
 import os

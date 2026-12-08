@@ -183,3 +183,7 @@ footer {
     width: 200px;
     height: 30px;
 }
+
+#commentList {
+    overflow-y: auto;
+}

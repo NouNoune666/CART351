@@ -151,7 +151,7 @@ footer {
     height: fit-content;
     padding: 1.5em;
     border-radius: 16px;
-    background: white;
+    background: rgb(255, 255, 255);
     z-index: 998;
     /**above the 3d world**/
     opacity: 0;
@@ -162,6 +162,13 @@ footer {
 #catPanel.showing {
     opacity: 1;
     pointer-events: all;
+    background: rgba(255, 255, 255, 0.492);
+
+}
+
+#catPanel.showing input {
+    width: 200px;
+    height: 30px;
 }
 
 #searchForm {
@@ -173,5 +180,6 @@ footer {
 }
 
 #searchForm input {
-    width: 100px;
+    width: 200px;
+    height: 30px;
 }

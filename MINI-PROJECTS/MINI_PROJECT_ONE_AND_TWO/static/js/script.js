@@ -64,10 +64,7 @@ const sign = new THREE.Mesh(
 sign.position.set(0, 80, -199);
 scene.add(sign);
 
-
-
 const raycaster = new THREE.Raycaster()
-
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
 camera.position.set(0, 20, 150); // inside room
@@ -260,7 +257,7 @@ function openCatPanel(mesh) {
     controls.unlock();
     currentCat = mesh; // for hearts
     const c = mesh.userData // cat's mongo data
-    document.getElementById('panelName').textContent = c.cat_name + ", age" + c.age + " (owner:" + c.owner + ")";
+    document.getElementById('panelName').textContent = c.cat_name + ", age " + c.age + " (owner: " + c.owner + ")";
     document.getElementById('heartCount').textContent = c.hearts;
     const list = document.getElementById('commentList');
     list.innerHTML = ""; // empty old comments

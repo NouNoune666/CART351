@@ -271,7 +271,6 @@ function openCatPanel(mesh) {
 
 function closeCatPanel() {
     document.getElementById('catPanel').classList.remove('showing');
-
 }
 
 document.getElementById('closeBtn').addEventListener('click', () => {

@@ -77,6 +77,23 @@ Along with the very helpful notes from Sabine, I used AI (Claude) for this proje
 - [MongoDB Atlas docs](https://www.mongodb.com/docs/atlas/) (network access, connection strings)
 - [python-dotenv](https://pypi.org/project/python-dotenv/) (`.env` file)
 
+# CAT MUSEUM: Screenshots
+
+![instructions](/documentation/mini_project_two/instructions.png)
+- *instructions*
+
+![welcome](/documentation/mini_project_two/welcome.png)
+- *welcome*
+
+![brigitte_search](/documentation/mini_project_two/brigitte_search.png)
+- *Search feature + Brigitte*
+
+![mousse](/documentation/mini_project_two/mousse.png)
+- *Mousse*
+
+![umpi](/documentation/mini_project_two/umpi.png)
+- *Umpi*
+
 #  CAT MUSEUM: Analysis
 
 ### 1. New Environment
@@ -222,3 +239,7 @@ This route is used to search through the cats.
 - The technical description listed the need for changes over time. This is my answer to that: `setInterval(displayPastCats, 15000);`
 - It checks for updates every 15 seconds.
 - Right now the project isn't live, so you wouldn't notice any changes since only one user can make them. Once it's online, this will be very helpful for seeing changes in real time (a cat is added, a new comment appears, etc.).
+
+## License
+
+> This project is licensed under a Creative Commons Attribution ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.en)) license with the exception of libraries and other components with their own licenses.

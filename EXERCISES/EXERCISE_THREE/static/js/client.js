@@ -73,16 +73,19 @@ window.onload = function () {
         }
         case "four": {
           console.log("four")
+          displayFour(resJSON);
           // TODO
           break;
         }
 
         case "five": {
           console.log("five")
+          displayFive(resJSON)
           // TODO
           break;
         }
         case "six": {
+          displaySix(resJSON)
           console.log("six")
           // TODO
           break;
@@ -296,7 +299,7 @@ window.onload = function () {
 
     let coloredDays = {};
     let resultSet = resultOBj.results;
-    possibleDays = resultOBj.days;
+    let possibleDays = resultOBj.days;
     /*
     1: get the array of days (the second entry in the resultOBj -returned from the python function (def default()) in server.py
     2: for each possible day (7)  - create a key value pair -> day: color and put in the
@@ -339,7 +342,7 @@ window.onload = function () {
     //set background of parent ... for fun ..
     document.querySelector("#parent-wrapper").style.background =
       "rgba(255,0,0,.4)";
-    description.textContent = "DEfAULT CASE";
+    description.textContent = "DEFAULT";
     description.style.color = "rgb(255, 0, 85)";
 
     //last  element is the helper array...
@@ -384,7 +387,7 @@ window.onload = function () {
   /***********************************************/
 
 
-  /*****************DISPLAY AS DEFAULT GRID :: AT ONLOAD ******************************/
+  /*****************DISPLAY AS THIRD VIEW ******************************/
   function displayAsDefaultThree(resultOBj) {
     //dataPoints: will be the number of elements in the resultOBj.results array
     dataPoints = [];
@@ -467,7 +470,7 @@ window.onload = function () {
     //set background of parent ... for fun ..
     document.querySelector("#parent-wrapper").style.background =
       "rgba(140, 233, 245, 0.4)";
-    description.textContent = "CASE THREE";
+    description.textContent = "CASE THREE = DEFAULT REMIX";
     description.style.color = "rgb(255, 255, 255)";
 
     //last  element is the helper array...
@@ -510,10 +513,301 @@ window.onload = function () {
       dataPoints[i].update(xPos, yPos);
     } //for
     document.querySelector("#childOne").style.height = `${yPos + CELL_SIZE}px`;
-  } //function
-  /***********************************************/
+  }
 
 
+
+  /*****************DISPLAY AS FOURTH VIEW ******************************/
+  function displayFour(resultOBj) {
+    //dataPoints: will be the number of elements in the resultOBj.results array
+    dataPoints = [];
+    console.log(dataPoints)
+
+
+    let xPos = 0;//starting xPos of grid
+    let yPos = 0;//starting yPos of grid
+    const NUM_COLS = 40;//number of columns in the grid
+    const CELL_SIZE = 30; // size of each cell in the grid
+
+    let coloredDays = {};
+    let opacityDays = {};
+    let resultSet = resultOBj.results;
+    let possibleDays = resultOBj.days;
+    let possibleWeather = resultOBj.weather
+
+    console.log(possibleWeather.length); // 8
+    // console.log(resultSet)
+    console.log(possibleDays.length); // 7 duh
+
+    /*
+    1: get the array of days (the second entry in the resultOBj -returned from the python function (def default()) in server.py
+    2: for each possible day (7)  - create a key value pair -> day: color and put in the
+    coloredDays object
+    */
+
+    //7 days == 7 possible colors
+    let possibleColors = [
+      "rgb(255, 102, 153)",
+      "rgb(255, 77, 136)",
+      "rgb(255, 51, 119)",
+      "rgb(255, 26, 102)",
+      "rgb(255, 0, 85)",
+      "rgb(255, 0, 85)",
+      "rgb(0, 47, 255)",
+    ];
+
+    // i'll put 7 opacity types for now to test it out
+    let possibleOpacity = [
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+    ]
+
+
+    // go through the array of possibleDays and use the 
+    //possibleDays[i] -- key
+    //possibleColors[i]-- value
+
+    //ESSENTIALLY:
+    /*coloredDays = {
+    "Monday":possibleColors[0],
+    "Tuesday":possibleColors[1],
+    "Wednesday":possibleColors[2],
+    "Thursday":possibleColors[3],
+    "Friday":possibleColors[4],
+    "Saturday":possibleColors[5],
+    "Sunday":possibleColors[6]
+    }*/
+    for (let i = 0; i < possibleDays.length; i++) {
+      coloredDays[possibleDays[i]] = possibleColors[i];
+    }
+
+    for (let i = 0; i < possibleDays.length; i++) {
+      opacityDays[possibleDays[i]] = possibleOpacity[i];
+    }
+
+
+
+    /* for through each result
+    1: create a new MyDataPoint object and pass the properties from the db result entry to the object constructor
+    2: set the color using the coloredDays object associated with the resultSet[i].day
+    3:  put into the dataPoints array.
+    **/
+    //set background of parent ... for fun ..
+    document.querySelector("#parent-wrapper").style.background =
+      "rgba(140, 233, 245, 0.4)";
+    description.textContent = "CASE FOUR // SIZE = EVENT INTENSITY";
+    description.style.color = "rgb(255, 255, 255)";
+
+    //last  element is the helper array...
+    console.log(resultSet.length)
+    for (let i = 0; i < resultSet.length - 1; i++) {
+      dataPoints.push(
+        new myDataPoint(
+          resultSet[i].dataId,
+          resultSet[i].day,
+          resultSet[i].weather,
+          resultSet[i].start_mood,
+          resultSet[i].after_mood,
+          resultSet[i].after_mood_strength,
+          resultSet[i].event_affect_strength,
+          resultSet[i].event_name,
+          //map to the day ... // so the color here is according to which day the result object contains:
+          //i.e. if resultSet[i].day == "Tuesday" then coloredDays["Tuesday"]== possibleColors[1] ==rgb(255, 77, 136)
+          coloredDays[resultSet[i].day],
+          //last parameter is where should this go...
+          document.querySelector("#childOne"),
+          //which css style/// -- see the datastuff.css (there are different styles for different shapes)
+          "point",
+          opacityDays[resultSet[i].day]
+        )
+      );
+
+      /*ONCE A data point has been generated for each result element (will be an HTML div set up in myDataPoint.js )
+      / but each one will not have a position ... so here we set its position) */
+      /** this code is rather brittle - but does the job for now .. draw a grid of data points ..
+      //*** drawing a grid ****/
+      if (i % NUM_COLS === 0) {
+        //reset x and inc y (go to next row)
+        xPos = 0;
+        yPos += CELL_SIZE;
+      } else {
+        //just move along in the column
+        xPos += CELL_SIZE;
+      }
+      //update the position of the data point...
+      dataPoints[i].update(xPos, yPos);
+
+      let strength = dataPoints[i].event_affect_strength
+      let size = strength * 3
+
+      dataPoints[i].container.style.width = size + "px"
+      dataPoints[i].container.style.height = size + "px"
+
+      /*A border radius of 50% in css = circle*/
+      dataPoints[i].container.style.borderRadius = "50%"
+    } //for
+    document.querySelector("#childOne").style.height = `${yPos + CELL_SIZE}px`;
+  }
+
+
+  /*****************DISPLAY AS fifth VIEW ******************************/
+  function displayFive(resultOBj) {
+    //dataPoints: will be the number of elements in the resultOBj.results array
+    dataPoints = [];
+    console.log(dataPoints)
+
+    let resultSet = resultOBj.results;
+
+    const COLS = 15;
+    const CELL = 22;
+    /*Where is starts on the left*/
+    let startX = {
+      "Monday": 0,
+      "Tuesday": 450,
+    }
+    /*for final height*/
+    let maxY = 0;
+    /*how many shapes the blocks have at first*/
+    let counts = {
+      "Monday": 0,
+      "Tuesday": 0,
+    }
+
+    let weatherColors = {
+      "stormy": "#a3c6e0",
+      "raining": "#7aa6c1",
+      "sunny": "#4f8abb",
+      "cloudy": "#2d6f9c",
+      "clear": "#1b4f7a",
+      "snowing": "#0f3a5e",
+      "grey": "#0f3a5e",
+      "fog": "#081e3a"
+
+    }
+
+    document.querySelector("#parent-wrapper").style.background =
+      "rgb(231, 244, 49)";
+    description.textContent = "CASE FIVE // MONDAY VS TUESDAY // SHAPE = EVENT STRENGTH";
+    description.style.color = "rgb(255, 255, 255)";
+
+    for (let i = 0; i < resultSet.length - 1; i++) {
+      dataPoints.push(
+        new myDataPoint(
+          resultSet[i].dataId,
+          resultSet[i].day,
+          resultSet[i].weather,
+          resultSet[i].start_mood,
+          resultSet[i].after_mood,
+          resultSet[i].after_mood_strength,
+          resultSet[i].event_affect_strength,
+          resultSet[i].event_name,
+
+          weatherColors[resultSet[i].weather],
+          document.querySelector("#childOne"),
+          "point",
+        )
+      );
+
+      let day = resultSet[i].day;
+      let n = counts[day];
+      /*Modulo*/
+      let col = n % COLS;
+      /*how many full rows came before*/
+      let row = Math.floor(n / COLS)
+      let x = startX[day] + col * CELL;
+      let y = row * CELL
+
+      dataPoints[i].update(x, y);
+
+      counts[day]++;
+
+      let radius = dataPoints[i].event_affect_strength * 5;
+      dataPoints[i].container.style.borderRadius = radius + "%"
+      if (y > maxY) {
+        maxY = y
+      }
+    }
+
+
+    document.querySelector("#childOne").style.height = (maxY + CELL) + "px";
+  }
+
+  function displaySix(resultOBj) {
+    dataPoints = [];
+    let resultSet = resultOBj.results;
+
+    let weatherRow = {
+      "stormy": 0,
+      "raining": 1,
+      "sunny": 2,
+      "cloudy": 3,
+      "clear": 4,
+      "snowing": 5,
+      "grey": 6,
+      "fog": 7
+    };
+
+    let counts = {
+      "stormy": 0,
+      "raining": 0,
+      "sunny": 0,
+      "cloudy": 0,
+      "clear": 0,
+      "snowing": 0,
+      "grey": 0,
+      "fog": 0
+    }
+
+    let moodColors = {
+      "sad": "rgb(80, 120, 255)",
+      "angry": "rgb(255, 50, 50)",
+      "neutral": "rgb(200, 200, 200)",
+      "calm": "rgb(120, 220, 200)",
+      "anxious": "rgb(255, 200, 0)",
+      "moody": "rgb(160, 80, 220)",
+      "hurt": "rgb(255, 120, 180)"
+    };
+
+
+    document.querySelector("#parent-wrapper").style.background = "rgb(45, 45, 82)";
+    description.textContent = "CASE SIX // ONE WAVE PER WEATHER // COLOUR = AFTER MOOD";
+    description.style.color = "white";
+
+    for (let i = 0; i < resultSet.length - 1; i++) {
+      dataPoints.push(
+        new myDataPoint(
+          resultSet[i].dataId,
+          resultSet[i].day,
+          resultSet[i].weather,
+          resultSet[i].start_mood,
+          resultSet[i].after_mood,
+          resultSet[i].after_mood_strength,
+          resultSet[i].event_affect_strength,
+          resultSet[i].event_name,
+
+          moodColors[resultSet[i].after_mood],
+          document.querySelector("#childOne"),
+          "point_two", // small 10px dot
+        )
+      );
+
+      let w = resultSet[i].weather;
+      let n = counts[w];
+
+      let x = n * 10;
+      let y = weatherRow[w] * 80 + 40 + Math.sin(n * 0.3) * 25
+
+      dataPoints[i].update(x, y);
+      counts[w]++;
+    }
+    // 8 rows × 80px
+    document.querySelector("#childOne").style.height = "660px";
+  }
 };
 
 

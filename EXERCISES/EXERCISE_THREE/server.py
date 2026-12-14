@@ -135,12 +135,12 @@ def three():
  return({"results":results, "days": days, "weather": weather})
 
 
-
 @app.route("/four")
 # Select all entries in the collection & sort each entry by associated event name
 def four():
  results = mongo.db.dataStuff.find().sort("event_name", 1)
- return({"results": results})
+ print(results)
+ return({"results": results, "days": days, "weather": weather})
 
 @app.route("/five")
 # Select all entries in the collection that occur on a Monday or a Tuesday and sort them by the event_affect_strength
@@ -152,7 +152,7 @@ def five():
 #  Select all entries in the collection where both the start_mood and after_mood fall into the negative category and sort the entries by weather.
 def six():
      #    cursor = coll.find({"after_mood": {"$in": positive_moods}})
-     results = mongo.db.dataStuff.find({'$and':[{'start_mood':{"$in": negative_moods}}, {'after_mood': {"$in": negative_moods}}]})
+     results = mongo.db.dataStuff.find({'$and':[{'start_mood':{"$in": negative_moods}}, {'after_mood': {"$in": negative_moods}}]}).sort("weather", 1)
      return({"results":results})
 
 app.run(debug = True)

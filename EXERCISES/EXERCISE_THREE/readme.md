@@ -1,7 +1,7 @@
 # Exercise THREE
 
 ## View 3: Positive moods
-
+![3](/static/images/3.png)
 ### How the query works
 - `find({'$or': [...]})` returns an entry if at least one condition is true.
 - The 5 conditions check whether `after_mood` is `happy`, `neutral`, `calm`, `serene` or `well`.
@@ -22,7 +22,7 @@
 ---
 
 ## View 4: Sorted by event
-
+![4](/static/images/4.png)
 ### How the query works
 - `find()` with nothing inside returns every entry.
 - `.sort("event_name", 1)` sorts them alphabetically (`1` = ascending, A to Z).
@@ -42,7 +42,7 @@
 ---
 
 ## View 5: Monday vs Tuesday
-
+![5](/static/images/5.png)
 ### How the query works
 - `find({'$or': [{'day': 'Monday'}, {'day': 'Tuesday'}]})` keeps only entries from those two days.
 - `.sort("event_affect_strength", 1)` orders them from weakest (1) to strongest (9).
@@ -58,11 +58,14 @@
 - Compare these two days through the weather and their event affect.
 - Strength is shown by shape instead of size: weak events are sharp squares and strong events are soft circles. 
 - The sort makes the shapes change smoothly from top to bottom.
+- The "lemon yellow" was purely a personal aesthetic choice and makes the other colors pop.
 - The blue shades by weather add a second layer without breaking the comparison.
+- My personal favorite <3
 
 ---
 
 ## View 6: Negative moods
+![6](/static/images/6.png)
 
 ### How the query works
 - `find({'$and': [...]})` returns an entry only if both conditions are true.
